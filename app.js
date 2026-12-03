@@ -423,6 +423,14 @@ function gPanel() {
     : `<button class="btn" id="gConnect">用 Google 登入並開始同步</button>`;
   return `<div class="panel"><h2>自動同步到 Google Drive</h2><p>用 Google 帳號登入後，資料會自動存進你雲端硬碟裡的「${G_FILE}」。在任何裝置登入同一個帳號，就能讀到同一份資料。網站只能讀寫它自己建立的這個檔案，碰不到你其他的檔案。</p><p><b>狀態：</b><span id="gStatus">${gLinked ? esc(gStatus) : "尚未連結"}</span></p><p><b>自動備份：</b>每天第一次同步時存一份，保留最近 30 份，放在雲端硬碟的「UNO TOUR 備份」資料夾。<br>最近一次：<span id="gBackupInfo">${lsGet(G_BK) || "尚未備份"}</span></p><div class="row">${buttons}</div><p class="muted">取消連結不會刪除雲端檔案。若登入時看到「Google 尚未驗證這個應用程式」，請按「進階」→「前往 UNO TOUR」。</p></div>`;
 }
+let showClosedGroups = false;
+function groupSections(list) {
+  const active = list.filter(isActive);
+  const closed = list.filter(group => !isActive(group)).reverse();
+  const activeHtml = active.length ? groupTable(active) : (closed.length ? '<div class="empty">目前沒有準備中或進行中的團體。</div>' : groupTable([]));
+  if (!closed.length) return activeHtml;
+  return `${activeHtml}<details id="closedGroups" style="margin-top:16px"${showClosedGroups ? " open" : ""}><summary style="cursor:pointer;padding:8px 0"><b>已結團／取消（${closed.length}）</b></summary>${groupTable(closed)}</details>`;
+}
 function pageTitle(page) {
   return ({
     dashboard: "工作總覽", groups: "團體總表", deadlines: "Deadline 管理",
@@ -476,8 +484,8 @@ function render() {
       <div class="panel">
         <div class="row between"><h2>團體總表</h2><button class="btn" id="addGroup">＋ 新增團體</button></div>
         <div class="toolbar"><input id="search" placeholder="搜尋團號／分類"><select id="year"><option value="">全部年份</option>${years.map(year => `<option value="${year}">${year}</option>`).join("")}</select><select id="month"><option value="">全部月份</option>${Array.from({length:12},(_,i)=>`<option value="${String(i+1).padStart(2,"0")}">${i+1} 月</option>`).join("")}</select></div>
-        <p class="muted">團體依出發日期由近到遠排列，可用年份及月份篩選。</p>
-        <div id="groupRows">${groupTable([...db.groups].sort((a,b)=>(a.depart||"9999-99-99").localeCompare(b.depart||"9999-99-99")))}</div>
+        <p class="muted">團體依出發日期由近到遠排列，可用年份及月份篩選。已結團和取消的團體收在最下方，點一下就能展開。</p>
+        <div id="groupRows">${groupSections([...db.groups].sort((a,b)=>(a.depart||"9999-99-99").localeCompare(b.depart||"9999-99-99")))}</div>
       </div>`;
   }
 
@@ -785,6 +793,7 @@ $("#nav")?.addEventListener("click", event => {
   if (button) go(button.dataset.view);
 });
 $("#quickAdd")?.addEventListener("click", () => groupForm());
+$("#content")?.addEventListener("toggle", event => { if (event.target.id === "closedGroups") showClosedGroups = event.target.open; }, true);
 document.addEventListener("keydown", event => { if (event.key === "Escape") closeModal(); });
 gInit();
 
@@ -875,7 +884,7 @@ $("#content")?.addEventListener("input", event => {
       [group.code, group.category].join(" ").toLowerCase().includes(query)
     ).sort((a,b)=>(a.depart||"9999-99-99").localeCompare(b.depart||"9999-99-99"));
     const rows = $("#groupRows");
-    if (rows) rows.innerHTML = groupTable(list);
+    if (rows) rows.innerHTML = groupSections(list);
   }
   if (event.target.id === "cardSearch" || event.target.id === "cardScope" || event.target.id === "onlyUnbilled") {
     const q = ($("#cardSearch")?.value || "").trim().toLowerCase(); cardScope = $("#cardScope")?.value || "active"; onlyUnbilled = Boolean($("#onlyUnbilled")?.checked);
