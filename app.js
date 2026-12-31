@@ -431,6 +431,12 @@ function groupSections(list) {
   if (!closed.length) return activeHtml;
   return `${activeHtml}<details id="closedGroups" style="margin-top:16px"${showClosedGroups ? " open" : ""}><summary style="cursor:pointer;padding:8px 0"><b>已結團／取消（${closed.length}）</b></summary>${groupTable(closed)}</details>`;
 }
+function itinHref(value) {
+  const s = String(value || "").trim();
+  if (/^https?:\/\//i.test(s)) return s;
+  if (/^(www\.|drive\.google\.com|docs\.google\.com|onedrive\.|sharepoint\.)/i.test(s)) return "https://" + s;
+  return "";
+}
 function pageTitle(page) {
   return ({
     dashboard: "工作總覽", groups: "團體總表", deadlines: "Deadline 管理",
@@ -533,7 +539,7 @@ function groupTable(list) {
       <td>${fmt(group.go)}</td><td>${esc(group.pax)}</td><td>${esc(group.status || "準備中")}</td>
       <td>${fmt(group.meeting)}</td>
       <td>${group.sheet ? `<a href="${esc(group.sheet)}" target="_blank" rel="noopener">開啟 ↗</a>` : "—"}</td>
-     <td>${group.itinLink ? (/^https?:\/\//i.test(group.itinLink) ? `<a href="${esc(group.itinLink)}" target="_blank" rel="noopener">開啟 ↗</a>` : `<a href="#" class="itin-copy-link" data-copy-itin="${esc(group.itinLink)}">複製路徑 ↗</a>`) : "—"}</td>
+     <td>${group.itinLink ? (itinHref(group.itinLink) ? `<a href="${esc(itinHref(group.itinLink))}" target="_blank" rel="noopener">開啟 ↗</a>` : `<a href="#" class="itin-copy-link" data-copy-itin="${esc(group.itinLink)}">複製路徑 ↗</a>`) : "—"}</td>
       <td><button class="linkbtn" data-edit-group="${esc(group.id)}">編輯</button> <button class="linkbtn danger" data-delete-group="${esc(group.id)}">刪除</button></td>
     </tr>`).join("")}</tbody></table></div>`;
 }
@@ -633,7 +639,7 @@ function groupForm(group = {}) {
     ${field("人數", "pax", group.pax)}
     ${field("團體狀態", "status", group.status || "準備中", true, "select", ["準備中", "進行中", "已結團", "取消"])}
     ${field("Google 小表連結", "sheet", group.sheet)}
-    ${field("英文 ITIN 正式檔案連結", "itinLink", group.itinLink)}
+    ${field("英文 ITIN 連結（貼上 Google Drive 分享連結）", "itinLink", group.itinLink)}
     ${field("說明會日期（手動填寫）", "meeting", group.meeting, false, "date")}
     ${field("QTN 日期（預設出發前 20 天）", "qtn", defaults.qtn, false, "date")}
     ${field("說明會資料期限（預設前 7 天）", "meetingDocs", defaults.meetingDocs, false, "date")}
